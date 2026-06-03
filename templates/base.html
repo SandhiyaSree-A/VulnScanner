@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VulnScanner{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ── nav ── -->
+<nav class="topnav">
+  <a class="brand" href="{{ url_for('index') }}">
+    <div class="brand-icon">⬡</div>
+    <div>
+      <div class="brand-text">VULNSCANNER</div>
+      <div class="brand-sub">Security Assessment Tool</div>
+    </div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('index') }}"   class="{{ 'active' if request.endpoint == 'index'   }}">Dashboard</a></li>
+    <li><a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint == 'history' }}">History</a></li>
+  </ul>
+</nav>
+
+<div class="page">
+  {% block content %}{% endblock %}
+</div>
+
+<footer class="footer">
+  VULNSCANNER &bull; EDUCATIONAL USE ONLY &bull; ONLY SCAN SYSTEMS YOU OWN OR ARE AUTHORISED TO TEST
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

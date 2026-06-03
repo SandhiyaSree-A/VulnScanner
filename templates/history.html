@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}VulnScanner — Scan History{% endblock %}
+
+{% block content %}
+
+<div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div>
+    <h1>&#128202; SCAN HISTORY</h1>
+    <p>All recorded security assessments</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">+ New Scan</a>
+</div>
+
+<!-- stats bar -->
+<div class="stats-row" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="label">Total Scans</div>
+    <div class="value">{{ stats.total_scans }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Total Vulnerabilities</div>
+    <div class="value {% if stats.total_vulns > 10 %}crit{% endif %}">{{ stats.total_vulns }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Critical Findings</div>
+    <div class="value {% if stats.critical > 0 %}crit{% endif %}">{{ stats.critical }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Last Scan</div>
+    <div class="value" style="font-size:.75rem;line-height:1.4;margin-top:4px">{{ stats.last_scan }}</div>
+  </div>
+</div>
+
+{% if scans %}
+<div class="section-card">
+  <div class="section-title">&#9654; All Assessment Records ({{ scans|length }})</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Target</th>
+        <th>IP</th>
+        <th>Date / Time</th>
+        <th>Duration</th>
+        <th>Open Ports</th>
+        <th>Vulns</th>
+        <th>Risk Score</th>
+        <th>Level</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in scans %}
+      <tr>
+        <td style="color:var(--text-dim);font-size:.7rem">{{ s.id }}</td>
+        <td>
+          <span class="recent-target">{{ s.target }}</span>
+        </td>
+        <td style="font-size:.72rem;color:var(--text-dim)">{{ s.ip or '—' }}</td>
+        <td class="recent-date">{{ s.scan_date }}</td>
+        <td style="font-size:.75rem;color:var(--text-dim)">{{ s.scan_duration }}s</td>
+        <td style="font-family:var(--font-mono);font-size:.82rem">
+          {% set cnt = s.open_ports | length %}
+          <span style="color:{% if cnt > 0 %}var(--green-dim){% else %}var(--text-dim){% endif %}">
+            {{ cnt }}
+          </span>
+        </td>
+        <td>
+          {% if s.vuln_count > 0 %}
+          <span class="sev sev-{{ s.risk_level }}">{{ s.vuln_count }}</span>
+          {% else %}
+          <span style="color:var(--text-dim);font-size:.75rem">0</span>
+          {% endif %}
+        </td>
+        <td style="font-family:var(--font-mono)">
+          <span style="color:{{ {'Critical':'var(--crit)','High':'var(--high)','Medium':'var(--med)','Low':'var(--low)'}.get(s.risk_level,'var(--low)') }}">
+            {{ s.risk_score }}/100
+          </span>
+        </td>
+        <td>
+          <span class="risk-level-badge level-{{ s.risk_level }}">{{ s.risk_level }}</span>
+        </td>
+        <td>
+          <div style="display:flex;gap:5px">
+            <a href="{{ url_for('result',          scan_id=s.id) }}" class="btn btn-primary">View</a>
+            <a href="{{ url_for('download_report', scan_id=s.id) }}" class="btn btn-ghost"  title="Download HTML Report">&#8595;</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="section-card">
+  <div class="history-empty">
+    <span class="icon">&#128202;</span>
+    <p style="margin-bottom:16px">No scans recorded yet.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Run Your First Scan</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}VulnScanner — Result #{{ scan.id }}{% endblock %}
+
+{% block content %}
+
+<div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div>
+    <h1>&#128270; ASSESSMENT RESULT</h1>
+    <p>Scan #{{ scan.id }} &bull; {{ scan.scan_date }} &bull; Duration: {{ scan.scan_duration }}s</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{{ url_for('download_report', scan_id=scan.id) }}" class="btn btn-ghost">&#8595; Download Report</a>
+    <a href="{{ url_for('view_report',     scan_id=scan.id) }}" class="btn btn-ghost" target="_blank">&#9654; View Report</a>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">+ New Scan</a>
+  </div>
+</div>
+
+<!-- ── risk widget ── -->
+{% set lc = {'Critical':'#ff3030','High':'#ff8c00','Medium':'#f0c040','Low':'#44ff88'} %}
+{% set color = lc.get(scan.risk_level, '#44ff88') %}
+{% set circ = 283 %}
+{% set offset = circ * (1 - scan.risk_score / 100) %}
+
+<div class="risk-widget fade-up">
+  <div class="risk-circle-wrap">
+    <svg width="96" height="96" viewBox="0 0 96 96">
+      <circle cx="48" cy="48" r="45" fill="none"
+              stroke="rgba(255,255,255,.04)" stroke-width="6"/>
+      <circle cx="48" cy="48" r="45" fill="none"
+              stroke="{{ color }}" stroke-width="6"
+              stroke-linecap="round"
+              stroke-dasharray="{{ circ }}"
+              stroke-dashoffset="{{ offset }}"
+              style="filter:drop-shadow(0 0 6px {{ color }}80)"/>
+    </svg>
+    <div class="risk-center">
+      <span class="risk-num" style="color:{{ color }}">{{ scan.risk_score }}</span>
+      <span class="risk-denom">/100</span>
+    </div>
+  </div>
+  <div class="risk-info">
+    <h2>Overall Risk Assessment</h2>
+    <div class="target-str">{{ scan.target }}{% if scan.ip %} &nbsp;&#8594;&nbsp; {{ scan.ip }}{% endif %}</div>
+    <span class="risk-level-badge level-{{ scan.risk_level }}">{{ scan.risk_level }} Risk</span>
+  </div>
+  <div class="risk-actions">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:260px">
+      <div class="stat-card" style="padding:12px 14px">
+        <div class="label">Open Ports</div>
+        <div class="value" style="font-size:1.4rem">{{ scan.open_ports|length }}</div>
+      </div>
+      <div class="stat-card" style="padding:12px 14px">
+        <div class="label">Vulnerabilities</div>
+        <div class="value {% if scan.vuln_count > 0 %}crit{% endif %}" style="font-size:1.4rem">{{ scan.vuln_count }}</div>
+      </div>
+      <div class="stat-card" style="padding:12px 14px">
+        <div class="label">Weak Configs</div>
+        <div class="value {% if scan.weak_configs|length > 0 %}high{% endif %}" style="font-size:1.4rem">{{ scan.weak_configs|length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── two-col: ports + weak configs ── -->
+<div class="two-col">
+
+  <!-- open ports -->
+  <div class="section-card fade-up">
+    <div class="section-title">&#9654; Open Ports &amp; Detected Services</div>
+    {% if scan.open_ports %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Service</th>
+          <th>Banner</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in scan.open_ports %}
+        <tr>
+          <td><span class="port-num">{{ p.port }}/TCP</span></td>
+          <td><span class="svc-badge">{{ p.service }}</span></td>
+          <td>
+            {% if p.banner %}
+            <span class="banner-text">{{ p.banner[:100] }}</span>
+            {% else %}
+            <span style="color:var(--text-dim);font-size:.72rem">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No open ports detected on scanned range.</p>
+    {% endif %}
+  </div>
+
+  <!-- weak configs -->
+  <div class="section-card fade-up">
+    <div class="section-title">&#9888; Weak Configurations</div>
+    {% if scan.weak_configs %}
+      {% for cfg in scan.weak_configs %}
+      <div class="cfg-item">{{ cfg }}</div>
+      {% endfor %}
+    {% else %}
+    <p class="ok-state">&#10004; No weak configurations detected.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- ── vulnerability findings ── -->
+<div class="section-card fade-up">
+  <div class="section-title">&#128128; Vulnerability Findings ({{ vulns|length }})</div>
+  {% if vulns %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Port</th>
+        <th>Service</th>
+        <th>Type</th>
+        <th>Severity</th>
+        <th>Description</th>
+        <th>CVE</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in vulns %}
+      <tr>
+        <td><span class="port-num">{{ v.port or '—' }}</span></td>
+        <td><span class="svc-badge">{{ v.service or '—' }}</span></td>
+        <td style="font-size:.72rem;color:var(--text-dim)">{{ v.vuln_type or '—' }}</td>
+        <td><span class="sev sev-{{ v.severity }}">{{ v.severity }}</span></td>
+        <td style="font-size:.78rem;max-width:340px;line-height:1.55">{{ v.description }}</td>
+        <td>
+          {% if v.cve %}
+          <span class="cve-tag">{{ v.cve }}</span>
+          {% else %}
+          <span style="color:var(--text-dim);font-size:.7rem">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="ok-state">&#10004; No vulnerability findings for this target.</p>
+  {% endif %}
+</div>
+
+<!-- ── two-col: recommendations + banner details ── -->
+<div class="two-col">
+
+  <div class="section-card fade-up">
+    <div class="section-title">&#128737; Security Recommendations</div>
+    {% if scan.recommendations %}
+      {% for rec in scan.recommendations %}
+      <div class="rec-item">{{ rec }}</div>
+      {% endfor %}
+    {% else %}
+    <p class="ok-state">&#10004; No recommendations — target appears well-configured.</p>
+    {% endif %}
+  </div>
+
+  <div class="section-card fade-up">
+    <div class="section-title">&#128196; Scan Metadata</div>
+    <table class="data-table">
+      <tbody>
+        <tr><td style="color:var(--text-dim)">Target</td>
+            <td style="font-family:var(--font-mono);color:var(--green-dim)">{{ scan.target }}</td></tr>
+        {% if scan.ip %}
+        <tr><td style="color:var(--text-dim)">Resolved IP</td>
+            <td style="font-family:var(--font-mono);color:var(--green-dim)">{{ scan.ip }}</td></tr>
+        {% endif %}
+        <tr><td style="color:var(--text-dim)">Scan Date</td><td>{{ scan.scan_date }}</td></tr>
+        <tr><td style="color:var(--text-dim)">Duration</td><td>{{ scan.scan_duration }}s</td></tr>
+        <tr><td style="color:var(--text-dim)">Open Ports</td><td>{{ scan.open_ports|length }}</td></tr>
+        <tr><td style="color:var(--text-dim)">Vulnerabilities</td><td>{{ scan.vuln_count }}</td></tr>
+        <tr><td style="color:var(--text-dim)">Risk Score</td>
+            <td style="font-family:var(--font-mono);color:{{ {'Critical':'var(--crit)','High':'var(--high)','Medium':'var(--med)','Low':'var(--low)'}.get(scan.risk_level,'var(--low)') }}">
+              {{ scan.risk_score }}/100</td></tr>
+        <tr><td style="color:var(--text-dim)">Risk Level</td>
+            <td><span class="risk-level-badge level-{{ scan.risk_level }}">{{ scan.risk_level }}</span></td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:18px;padding:11px 14px;background:rgba(240,192,64,.03);
+                border:1px solid rgba(240,192,64,.14);border-radius:5px;
+                font-size:.7rem;color:#a08030;line-height:1.7">
+      &#9888; <strong>Disclaimer:</strong> This tool is for educational and authorised security
+      assessments only. Scanning systems without explicit written permission is illegal.
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
